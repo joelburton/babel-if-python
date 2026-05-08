@@ -34,7 +34,6 @@ class ZcodeHandler(FormatHandler):
             return None
 
         serial = data[0x12:0x18].decode("ascii", errors="replace")
-        version = data[0]
 
         # Modern files: try embedded UUID first
         first = serial[0] if serial else ""
@@ -45,13 +44,14 @@ class ZcodeHandler(FormatHandler):
             if uuid:
                 return uuid
 
-        release = struct.unpack_from(">H", data, 0x1C)[0]
+        release = struct.unpack_from(">H", data, 0x02)[0]
+        checksum = struct.unpack_from(">H", data, 0x1C)[0]
         serial_clean = "".join(c if c.isalnum() else "-" for c in serial)
 
         if serial_clean != "000000" and serial[0].isdigit() and serial[0] != "8":
-            return f"ZCODE-{version}-{serial_clean}-{release:04X}"
+            return f"ZCODE-{release}-{serial_clean}-{checksum:04X}"
         else:
-            return f"ZCODE-{version}-{serial_clean}"
+            return f"ZCODE-{release}-{serial_clean}"
 
     @classmethod
     def get_extension(cls, data: bytes) -> str | None:
